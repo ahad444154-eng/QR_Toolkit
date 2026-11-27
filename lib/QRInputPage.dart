@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'QRPreviewPage.dart';
 
 class QRInputPage extends StatefulWidget {
 final String type;
@@ -261,46 +262,6 @@ fontWeight: FontWeight.bold,
 ),
 ),
 ),
-),
-],
-),
-),
-);
-}
-}
-
-class QRPreviewPage extends StatelessWidget {
-final String type;
-final String data;
-
-const QRPreviewPage({
-super.key,
-required this.type,
-required this.data,
-});
-
-@override
-Widget build(BuildContext context) {
-return Scaffold(
-appBar: AppBar(title: const Text('QR Details')),
-body: Padding(
-padding: const EdgeInsets.all(20),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.start,
-children: [
-Text(
-'$type Information',
-style: const TextStyle(
-fontSize: 22,
-fontWeight: FontWeight.bold,
-),
-),
-const SizedBox(height: 16),
-SelectableText(data),
-const SizedBox(height: 16),
-const Text(
-'Your details are ready. QR image generation '
-'will require a QR-code package.',
 ),
 ],
 ),
