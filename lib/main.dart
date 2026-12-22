@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'splash_screen.dart';
+import 'app_theme.dart';
 
 void main() {
   runApp(const QRToolkitApp());
@@ -11,14 +12,40 @@ class QRToolkitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'QR Toolkit',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: Colors.white,
-      ),
-      home: const SplashScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: appThemeMode,
+      builder: (context, currentMode, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'QR Toolkit',
+
+          themeMode: currentMode,
+
+          // LIGHT THEME
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.light,
+            scaffoldBackgroundColor: const Color(0xFFF7F8FC),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF2864E8),
+              brightness: Brightness.light,
+            ),
+          ),
+
+          // DARK THEME
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            scaffoldBackgroundColor: const Color(0xFF121212),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF2864E8),
+              brightness: Brightness.dark,
+            ),
+          ),
+
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }
