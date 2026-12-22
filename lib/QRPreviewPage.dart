@@ -31,7 +31,6 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
   final Color blue = const Color(0xFF2864E8);
 
   // SAVE CREATED QR IN HISTORY
-// SAVE CREATED QR IN HISTORY
   @override
   void initState() {
     super.initState();
@@ -121,25 +120,17 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
         elevation: 0,
 
-        title: const Text(
-          'Your QR Code',
-          style: TextStyle(color: Colors.black),
-        ),
-
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: Colors.black,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
+        title: const Text('Your QR Code'),
       ),
 
       body: SingleChildScrollView(
@@ -149,7 +140,6 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-
               const SizedBox(height: 20),
 
               // QR IMAGE
@@ -174,9 +164,12 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
 
               const SizedBox(height: 20),
 
-              const Text(
+              Text(
                 'Scan this QR code to access your information.',
                 textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colors.onSurface,
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -186,13 +179,19 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
                 padding: const EdgeInsets.all(15),
 
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.3),
+                  ),
                 ),
 
                 child: Text(
                   widget.data,
                   textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
 
@@ -207,8 +206,12 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
                   onPressed: isSaving ? null : saveQR,
 
                   icon: isSaving
-                      ? const CircularProgressIndicator(
-                    color: Colors.white,
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
                   )
                       : const Icon(Icons.download),
 
@@ -234,8 +237,12 @@ class _QRPreviewPageState extends State<QRPreviewPage> {
                   onPressed: isSharing ? null : shareQR,
 
                   icon: isSharing
-                      ? const CircularProgressIndicator(
-                    color: Colors.white,
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
                   )
                       : const Icon(Icons.share),
 
