@@ -15,8 +15,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   static const Color blue = Color(0xFF2864E8);
-  static const Color bg = Color(0xFFF7F8FC);
-  static const Color dark = Color(0xFF111827);
   static const Color muted = Color(0xFF8993A4);
 
   int selectedIndex = 0;
@@ -30,7 +28,6 @@ class _HomePageState extends State<HomePage> {
     loadRecentScans();
   }
 
-  // LOAD RECENT SCANNED QR
   Future<void> loadRecentScans() async {
     final allHistory = await QRHistoryStorage.getHistory();
 
@@ -47,7 +44,6 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  // OPEN CREATE PAGE
   void openCreatePage() {
     Navigator.push(
       context,
@@ -57,7 +53,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // OPEN HISTORY PAGE
   Future<void> openHistoryPage() async {
     await Navigator.push(
       context,
@@ -65,11 +60,9 @@ class _HomePageState extends State<HomePage> {
         builder: (context) => const HistoryPage(),
       ),
     );
-
     loadRecentScans();
   }
 
-  // OPEN SCANNER PAGE
   Future<void> openScannerPage() async {
     await Navigator.push(
       context,
@@ -77,11 +70,9 @@ class _HomePageState extends State<HomePage> {
         builder: (context) => const QRScannerPage(),
       ),
     );
-
     loadRecentScans();
   }
 
-  // OPEN SETTINGS PAGE
   void openSettingsPage() {
     Navigator.push(
       context,
@@ -91,7 +82,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // FORMAT DATE
   String formatDate(String date) {
     try {
       final parsedDate = DateTime.parse(date);
@@ -109,7 +99,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // GET QR ICON
   IconData getQRIcon(String type) {
     switch (type) {
       case 'Website':
@@ -127,27 +116,27 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: theme.scaffoldBackgroundColor,
 
       body: SafeArea(
         child: buildHome(),
       ),
 
-      // BOTTOM NAVIGATION
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: colors.surface,
           border: Border(
             top: BorderSide(
-              color: Color(0xFFECEEF3),
+              color: colors.outline.withOpacity(0.15),
             ),
           ),
         ),
-
         child: BottomNavigationBar(
           currentIndex: selectedIndex,
-
           onTap: (index) {
             if (index == 0) {
               setState(() {
@@ -161,24 +150,19 @@ class _HomePageState extends State<HomePage> {
               openSettingsPage();
             }
           },
-
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: colors.surface,
           selectedItemColor: blue,
-          unselectedItemColor: const Color(0xFF9AA3B2),
-
+          unselectedItemColor: colors.onSurface.withOpacity(0.55),
           selectedLabelStyle: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
-
           unselectedLabelStyle: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
-
           elevation: 0,
-
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),
@@ -203,19 +187,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // HOME UI
   Widget buildHome() {
+    final colors = Theme.of(context).colorScheme;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
-          const Text(
+          Text(
             'What will you scan?',
             style: TextStyle(
-              color: dark,
+              color: colors.onSurface,
               fontSize: 27,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.6,
@@ -227,11 +210,9 @@ class _HomePageState extends State<HomePage> {
           // SCAN QR BANNER
           GestureDetector(
             onTap: openScannerPage,
-
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
-
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [
@@ -241,9 +222,7 @@ class _HomePageState extends State<HomePage> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-
                 borderRadius: BorderRadius.circular(27),
-
                 boxShadow: [
                   BoxShadow(
                     color: blue.withOpacity(0.18),
@@ -252,37 +231,30 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
-
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 11,
                             vertical: 8,
                           ),
-
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(30),
                           ),
-
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
-
                             children: [
                               Icon(
                                 Icons.circle,
                                 color: Color(0xFF7EF0B0),
                                 size: 8,
                               ),
-
                               SizedBox(width: 7),
-
                               Text(
                                 'CAMERA READY',
                                 style: TextStyle(
@@ -325,12 +297,10 @@ class _HomePageState extends State<HomePage> {
                   Container(
                     width: 88,
                     height: 96,
-
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(25),
                     ),
-
                     child: const Icon(
                       Icons.qr_code_scanner_rounded,
                       color: blue,
@@ -344,10 +314,10 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 30),
 
-          const Text(
+          Text(
             'Quick actions',
             style: TextStyle(
-              color: dark,
+              color: colors.onSurface,
               fontSize: 20,
               fontWeight: FontWeight.w800,
             ),
@@ -388,46 +358,43 @@ class _HomePageState extends State<HomePage> {
           // RECENT SCANS CARD
           Container(
             width: double.infinity,
-
             constraints: const BoxConstraints(
               minHeight: 300,
             ),
-
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(25),
-
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF26334D).withOpacity(0.035),
+                  color: Colors.black.withOpacity(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? 0.12
+                        : 0.035,
+                  ),
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
               ],
             ),
-
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Recent scans',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: dark,
+                          color: colors.onSurface,
                         ),
                       ),
                     ),
 
                     GestureDetector(
                       onTap: openHistoryPage,
-
                       child: const Text(
                         'See all',
                         style: TextStyle(
@@ -442,7 +409,6 @@ class _HomePageState extends State<HomePage> {
 
                 const SizedBox(height: 18),
 
-                // LOADING
                 if (recentLoading)
                   const SizedBox(
                     height: 205,
@@ -453,28 +419,23 @@ class _HomePageState extends State<HomePage> {
                     ),
                   )
 
-                // EMPTY STATE
                 else if (recentScans.isEmpty)
-                  const SizedBox(
+                  SizedBox(
                     height: 205,
-
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.qr_code_2_rounded,
                             size: 42,
                             color: Color(0xFFD5DCE8),
                           ),
-
-                          SizedBox(height: 10),
-
+                          const SizedBox(height: 10),
                           Text(
                             'No recent scans yet',
                             style: TextStyle(
-                              color: muted,
+                              color: colors.onSurface.withOpacity(0.55),
                               fontSize: 14,
                             ),
                           ),
@@ -483,7 +444,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   )
 
-                // SHOW RECENT SCANS
                 else
                   ...recentScans.map((scan) {
                     final type =
@@ -497,7 +457,6 @@ class _HomePageState extends State<HomePage> {
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
-
                       child: recentItem(
                         icon: getQRIcon(type),
                         iconColor: blue,
@@ -505,7 +464,6 @@ class _HomePageState extends State<HomePage> {
                         title: type,
                         subtitle: data,
                         time: formatDate(date),
-                        onTap: openHistoryPage,
                       ),
                     );
                   }),
@@ -526,54 +484,50 @@ class _HomePageState extends State<HomePage> {
     required Color iconBg,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
+    final colors = Theme.of(context).colorScheme;
 
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-
         child: Container(
           height: 125,
           padding: const EdgeInsets.all(17),
-
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF26334D).withOpacity(0.025),
+                color: Colors.black.withOpacity(
+                  Theme.of(context).brightness == Brightness.dark
+                      ? 0.12
+                      : 0.025,
+                ),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
             ],
           ),
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-
             children: [
               Row(
                 children: [
                   Container(
                     width: 42,
                     height: 42,
-
                     decoration: BoxDecoration(
                       color: iconBg,
                       borderRadius: BorderRadius.circular(13),
                     ),
-
                     child: Icon(
                       icon,
                       color: iconColor,
                       size: 25,
                     ),
                   ),
-
                   const Spacer(),
-
                   const Icon(
                     Icons.north_east_rounded,
                     color: muted,
@@ -586,8 +540,8 @@ class _HomePageState extends State<HomePage> {
 
               Text(
                 title,
-                style: const TextStyle(
-                  color: dark,
+                style: TextStyle(
+                  color: colors.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
@@ -597,13 +551,12 @@ class _HomePageState extends State<HomePage> {
 
               Text(
                 subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-
-                style: const TextStyle(
-                  color: muted,
+                style: TextStyle(
+                  color: colors.onSurface.withOpacity(0.55),
                   fontSize: 12,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -620,26 +573,23 @@ class _HomePageState extends State<HomePage> {
     required String title,
     required String subtitle,
     required String time,
-    required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
+    final colors = Theme.of(context).colorScheme;
 
+    return InkWell(
+      onTap: openHistoryPage,
+      borderRadius: BorderRadius.circular(15),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
-
         child: Row(
           children: [
             Container(
               width: 51,
               height: 51,
-
               decoration: BoxDecoration(
                 color: iconBg,
                 borderRadius: BorderRadius.circular(16),
               ),
-
               child: Icon(
                 icon,
                 color: iconColor,
@@ -652,15 +602,13 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-
                 children: [
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-
-                    style: const TextStyle(
-                      color: dark,
+                    style: TextStyle(
+                      color: colors.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -672,9 +620,8 @@ class _HomePageState extends State<HomePage> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-
-                    style: const TextStyle(
-                      color: muted,
+                    style: TextStyle(
+                      color: colors.onSurface.withOpacity(0.55),
                       fontSize: 12,
                     ),
                   ),
@@ -686,8 +633,8 @@ class _HomePageState extends State<HomePage> {
 
             Text(
               time,
-              style: const TextStyle(
-                color: muted,
+              style: TextStyle(
+                color: colors.onSurface.withOpacity(0.55),
                 fontSize: 11,
               ),
             ),
