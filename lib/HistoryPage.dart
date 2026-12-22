@@ -86,6 +86,7 @@ class _HistoryPageState extends State<HistoryPage>
   IconData getIcon(String type) {
     switch (type) {
       case 'Website':
+      case 'URL':
         return Icons.language;
       case 'Wi-Fi':
         return Icons.wifi;
@@ -100,9 +101,12 @@ class _HistoryPageState extends State<HistoryPage>
 
   // DELETE ONE ITEM
   Future<void> deleteItem(Map<String, dynamic> item) async {
+    final colors = Theme.of(context).colorScheme;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
         title: const Text('Delete QR'),
         content: const Text(
           'Do you want to delete this QR?',
@@ -135,9 +139,12 @@ class _HistoryPageState extends State<HistoryPage>
     final currentTab =
     tabController.index == 0 ? 'Created' : 'Scanned';
 
+    final colors = Theme.of(context).colorScheme;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
         title: const Text('Clear History'),
         content: Text(
           'Delete all $currentTab QR history?',
@@ -220,10 +227,12 @@ class _HistoryPageState extends State<HistoryPage>
     final type = (item['type'] ?? 'Text').toString();
     final data = (item['data'] ?? '').toString();
 
+    final colors = Theme.of(context).colorScheme;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(25),
@@ -258,11 +267,12 @@ class _HistoryPageState extends State<HistoryPage>
 
                   const SizedBox(height: 15),
 
-                  const Text(
+                  Text(
                     'QR Code Preview',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
                     ),
                   ),
 
@@ -282,9 +292,10 @@ class _HistoryPageState extends State<HistoryPage>
 
                   Text(
                     type,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
+                      color: colors.onSurface,
                     ),
                   ),
 
@@ -294,18 +305,24 @@ class _HistoryPageState extends State<HistoryPage>
                     width: double.infinity,
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
-                      color: const Color(0xffF7F7FC),
+                      color: Theme.of(context).brightness ==
+                          Brightness.dark
+                          ? colors.surfaceContainerHighest
+                          : const Color(0xffF7F7FC),
                       borderRadius: BorderRadius.circular(15),
                     ),
                     child: SelectableText(
                       data,
                       textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 20),
 
-                  if (type == 'Website')
+                  if (type == 'Website' || type == 'URL')
                     detailButton(
                       'Open Website',
                       Icons.open_in_browser,
@@ -371,6 +388,7 @@ class _HistoryPageState extends State<HistoryPage>
   // HISTORY LIST
   Widget historyList(String action) {
     final filteredHistory = searchHistory(action);
+    final colors = Theme.of(context).colorScheme;
 
     if (filteredHistory.isEmpty) {
       return Center(
@@ -384,7 +402,7 @@ class _HistoryPageState extends State<HistoryPage>
                   ? Icons.qr_code_2
                   : Icons.qr_code_scanner,
               size: 75,
-              color: Colors.grey,
+              color: colors.onSurface.withOpacity(0.4),
             ),
 
             const SizedBox(height: 15),
@@ -393,9 +411,10 @@ class _HistoryPageState extends State<HistoryPage>
               searchQuery.isNotEmpty
                   ? 'No Search Results'
                   : 'No $action QR History',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
+                color: colors.onSurface,
               ),
             ),
 
@@ -405,6 +424,9 @@ class _HistoryPageState extends State<HistoryPage>
               searchQuery.isNotEmpty
                   ? 'Try another search'
                   : 'Your QR codes will appear here',
+              style: TextStyle(
+                color: colors.onSurface.withOpacity(0.6),
+              ),
             ),
           ],
         ),
@@ -418,7 +440,7 @@ class _HistoryPageState extends State<HistoryPage>
         final item = filteredHistory[index];
 
         return Card(
-          color: Colors.white,
+          color: colors.surface,
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
             contentPadding: const EdgeInsets.all(15),
@@ -437,8 +459,9 @@ class _HistoryPageState extends State<HistoryPage>
 
             title: Text(
               (item['type'] ?? 'Text').toString(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
+                color: colors.onSurface,
               ),
             ),
 
@@ -451,15 +474,18 @@ class _HistoryPageState extends State<HistoryPage>
                     (item['data'] ?? '').toString(),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.onSurface.withOpacity(0.75),
+                    ),
                   ),
 
                   const SizedBox(height: 8),
 
                   Text(
                     (item['date'] ?? '').toString(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey,
+                      color: colors.onSurface.withOpacity(0.5),
                     ),
                   ),
                 ],
@@ -482,11 +508,13 @@ class _HistoryPageState extends State<HistoryPage>
   // MAIN UI
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     final currentTab =
     tabController.index == 0 ? 'Created' : 'Scanned';
 
     return Scaffold(
-      backgroundColor: const Color(0xffF7F7FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       appBar: AppBar(
         title: const Text(
@@ -551,8 +579,16 @@ class _HistoryPageState extends State<HistoryPage>
                 });
               },
 
+              style: TextStyle(
+                color: colors.onSurface,
+              ),
+
               decoration: InputDecoration(
                 hintText: 'Search QR History...',
+
+                hintStyle: TextStyle(
+                  color: colors.onSurface.withOpacity(0.5),
+                ),
 
                 prefixIcon: const Icon(
                   Icons.search,
@@ -572,11 +608,25 @@ class _HistoryPageState extends State<HistoryPage>
                     : null,
 
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: colors.surface,
 
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
                   borderSide: BorderSide.none,
+                ),
+
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: BorderSide(
+                    color: colors.outline.withOpacity(0.2),
+                  ),
+                ),
+
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: const BorderSide(
+                    color: Color(0xff694CF6),
+                  ),
                 ),
               ),
             ),

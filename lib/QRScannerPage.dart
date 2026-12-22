@@ -16,12 +16,10 @@ class _QRScannerPageState extends State<QRScannerPage> {
   String scannedCode = '';
   bool isSaving = false;
 
-  // GET QR TYPE
   String getQRType(String code) {
     if (code.startsWith('WIFI:')) {
       return 'Wi-Fi';
-    } else if (code.startsWith('mailto:') ||
-        code.contains('@')) {
+    } else if (code.startsWith('mailto:') || code.contains('@')) {
       return 'Email';
     } else if (code.startsWith('tel:')) {
       return 'Phone';
@@ -36,26 +34,21 @@ class _QRScannerPageState extends State<QRScannerPage> {
 
   String get qrType => getQRType(scannedCode);
 
-  // WIFI NAME
   String get wifiName {
     final match = RegExp(r'S:([^;]*)').firstMatch(scannedCode);
     return match?.group(1) ?? '';
   }
 
-  // WIFI PASSWORD
   String get wifiPassword {
     final match = RegExp(r'P:([^;]*)').firstMatch(scannedCode);
     return match?.group(1) ?? '';
   }
 
-  // SAVE SCANNED QR
   Future<void> handleDetection(BarcodeCapture capture) async {
     if (scannedCode.isNotEmpty || isSaving) return;
-
     if (capture.barcodes.isEmpty) return;
 
     final code = capture.barcodes.first.rawValue;
-
     if (code == null || code.isEmpty) return;
 
     final type = getQRType(code);
@@ -66,7 +59,6 @@ class _QRScannerPageState extends State<QRScannerPage> {
     });
 
     try {
-      // Wait until QR is saved in history
       await QRHistoryStorage.saveScan(type, code);
 
       if (mounted) {
@@ -79,9 +71,7 @@ class _QRScannerPageState extends State<QRScannerPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Unable to save QR: $e'),
-          ),
+          SnackBar(content: Text('Unable to save QR: $e')),
         );
       }
     } finally {
@@ -93,7 +83,6 @@ class _QRScannerPageState extends State<QRScannerPage> {
     }
   }
 
-  // OPEN WEBSITE
   Future<void> openWebsite() async {
     String link = scannedCode;
 
@@ -119,19 +108,16 @@ class _QRScannerPageState extends State<QRScannerPage> {
     }
   }
 
-  // MAKE CALL
   Future<void> makeCall() async {
     String number = scannedCode.replaceFirst('tel:', '');
     await launchUrl(Uri.parse('tel:$number'));
   }
 
-  // SEND EMAIL
   Future<void> sendEmail() async {
     String email = scannedCode.replaceFirst('mailto:', '');
     await launchUrl(Uri.parse('mailto:$email'));
   }
 
-  // COPY TEXT
   void copyText(String text) {
     Clipboard.setData(ClipboardData(text: text));
 
@@ -142,7 +128,6 @@ class _QRScannerPageState extends State<QRScannerPage> {
     );
   }
 
-  // ACTION BUTTON
   Widget actionButton(String text, VoidCallback action) {
     return SizedBox(
       width: double.infinity,
@@ -160,7 +145,11 @@ class _QRScannerPageState extends State<QRScannerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+
       appBar: AppBar(
         title: const Text('Scan QR Code'),
         backgroundColor: const Color(0xff694CF6),
@@ -182,15 +171,15 @@ class _QRScannerPageState extends State<QRScannerPage> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
-            color: Colors.white,
-
+            color: colors.surface,
             child: Column(
               children: [
-                const Text(
+                Text(
                   'Scanned Result',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
+                    color: colors.onSurface,
                   ),
                 ),
 
@@ -200,8 +189,9 @@ class _QRScannerPageState extends State<QRScannerPage> {
                   scannedCode.isEmpty
                       ? 'Point camera at a QR code'
                       : 'Type: $qrType',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
+                    color: colors.onSurface,
                   ),
                 ),
 
@@ -210,13 +200,17 @@ class _QRScannerPageState extends State<QRScannerPage> {
                 SelectableText(
                   scannedCode.isEmpty ? '' : scannedCode,
                   textAlign: TextAlign.center,
+                  style: TextStyle(color: colors.onSurface),
                 ),
 
                 if (isSaving) ...[
                   const SizedBox(height: 10),
                   const CircularProgressIndicator(),
                   const SizedBox(height: 5),
-                  const Text('Saving QR...'),
+                  Text(
+                    'Saving QR...',
+                    style: TextStyle(color: colors.onSurface),
+                  ),
                 ],
 
                 const SizedBox(height: 15),
@@ -232,9 +226,15 @@ class _QRScannerPageState extends State<QRScannerPage> {
                     actionButton('Send Email', sendEmail),
 
                   if (qrType == 'Wi-Fi') ...[
-                    Text('Network: $wifiName'),
+                    Text(
+                      'Network: $wifiName',
+                      style: TextStyle(color: colors.onSurface),
+                    ),
                     const SizedBox(height: 5),
-                    Text('Password: $wifiPassword'),
+                    Text(
+                      'Password: $wifiPassword',
+                      style: TextStyle(color: colors.onSurface),
+                    ),
                     const SizedBox(height: 10),
 
                     actionButton(
