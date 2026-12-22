@@ -222,7 +222,7 @@ class _HistoryPageState extends State<HistoryPage>
     );
   }
 
-  // SHOW QR DETAILS WITH QR PREVIEW
+  // SHOW QR DETAILS
   void showDetails(Map<String, dynamic> item) {
     final type = (item['type'] ?? 'Text').toString();
     final data = (item['data'] ?? '').toString();
@@ -278,6 +278,7 @@ class _HistoryPageState extends State<HistoryPage>
 
                   const SizedBox(height: 20),
 
+                  // TYPE ICON
                   CircleAvatar(
                     radius: 30,
                     backgroundColor: purple,
@@ -290,6 +291,7 @@ class _HistoryPageState extends State<HistoryPage>
 
                   const SizedBox(height: 15),
 
+                  // QR TYPE
                   Text(
                     type,
                     style: TextStyle(
@@ -301,6 +303,7 @@ class _HistoryPageState extends State<HistoryPage>
 
                   const SizedBox(height: 15),
 
+                  // QR DATA
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(15),
@@ -320,8 +323,9 @@ class _HistoryPageState extends State<HistoryPage>
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
+                  // WEBSITE BUTTON
                   if (type == 'Website' || type == 'URL')
                     detailButton(
                       'Open Website',
@@ -329,6 +333,7 @@ class _HistoryPageState extends State<HistoryPage>
                           () => openWebsite(data),
                     ),
 
+                  // PHONE BUTTON
                   if (type == 'Phone')
                     detailButton(
                       'Call',
@@ -336,6 +341,7 @@ class _HistoryPageState extends State<HistoryPage>
                           () => makeCall(data),
                     ),
 
+                  // EMAIL BUTTON
                   if (type == 'Email')
                     detailButton(
                       'Send Email',
@@ -343,18 +349,16 @@ class _HistoryPageState extends State<HistoryPage>
                           () => sendEmail(data),
                     ),
 
-                  if (type == 'Wi-Fi' || type == 'Text')
-                    detailButton(
-                      'Copy Details',
-                      Icons.copy,
-                          () => copyData(data),
-                    ),
-
+                  // COPY BUTTON
                   detailButton(
-                    'Copy Result',
+                    type == 'Wi-Fi' || type == 'Text'
+                        ? 'Copy Details'
+                        : 'Copy Result',
                     Icons.copy_all,
                         () => copyData(data),
                   ),
+
+                  const SizedBox(height: 5),
                 ],
               ),
             ),
@@ -364,22 +368,38 @@ class _HistoryPageState extends State<HistoryPage>
     );
   }
 
-  // DETAIL BUTTON
+  // MODERN DETAIL BUTTON
   Widget detailButton(
       String text,
       IconData icon,
       VoidCallback action,
       ) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        onPressed: action,
-        icon: Icon(icon),
-        label: Text(text),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: purple,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.all(15),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        width: double.infinity,
+        height: 55,
+        child: ElevatedButton.icon(
+          onPressed: action,
+          icon: Icon(
+            icon,
+            size: 21,
+          ),
+          label: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: purple,
+            foregroundColor: Colors.white,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
         ),
       ),
     );
@@ -624,8 +644,9 @@ class _HistoryPageState extends State<HistoryPage>
 
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15),
-                  borderSide: const BorderSide(
-                    color: Color(0xff694CF6),
+                  borderSide: BorderSide(
+                    color: purple,
+                    width: 1.5,
                   ),
                 ),
               ),

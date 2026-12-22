@@ -3,7 +3,12 @@ import 'package:flutter/material.dart';
 import 'splash_screen.dart';
 import 'app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Load saved theme before starting app
+  await loadAppTheme();
+
   runApp(const QRToolkitApp());
 }
 
