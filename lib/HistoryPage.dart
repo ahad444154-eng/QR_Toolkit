@@ -1,5 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'QRHistoryStorage.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -8,297 +12,583 @@ class HistoryPage extends StatefulWidget {
   State<HistoryPage> createState() => _HistoryPageState();
 }
 
-class _HistoryPageState extends State<HistoryPage> {
-  static const Color blue = Color(0xFF2864E8);
-  static const Color background = Color(0xFFF7F8FC);
-  static const Color dark = Color(0xFF111827);
-  static const Color muted = Color(0xFF8993A4);
+class _HistoryPageState extends State<HistoryPage>
+    with SingleTickerProviderStateMixin {
+
+  List<Map<String, dynamic>> history = [];
+  bool loading = true;
+
+  late TabController tabController;
+
+  final Color purple = const Color(0xff694CF6);
 
   final TextEditingController searchController =
   TextEditingController();
 
-// Actual scan records can be added here later.
-  final List<Map<String, String>> historyItems = [];
-
   String searchQuery = '';
-  String selectedFilter = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+
+    tabController = TabController(length: 2, vsync: this);
+    loadHistory();
+  }
 
   @override
   void dispose() {
+    tabController.dispose();
     searchController.dispose();
     super.dispose();
   }
 
-  List<Map<String, String>> get filteredItems {
-    return historyItems.where((item) {
-      final title = (item['title'] ?? '').toLowerCase();
-      final subtitle = (item['subtitle'] ?? '').toLowerCase();
-      final query = searchQuery.toLowerCase();
+  // LOAD HISTORY
+  Future<void> loadHistory() async {
+    final data = await QRHistoryStorage.getHistory();
 
-      final matchesSearch =
-          title.contains(query) || subtitle.contains(query);
+    if (!mounted) return;
 
-      final matchesFilter = selectedFilter == 'All' ||
-          item['type'] == selectedFilter;
+    setState(() {
+      history = data;
+      loading = false;
+    });
+  }
 
-      return matchesSearch && matchesFilter;
+  // FILTER CREATED AND SCANNED
+  List<Map<String, dynamic>> getFilteredHistory(String action) {
+    return history.where((item) {
+      final itemAction = item['action'] ?? 'Scanned';
+      return itemAction == action;
     }).toList();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        title: const Text(
-          'History',
-          style: TextStyle(
-            color: dark,
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
+  // SEARCH HISTORY
+  List<Map<String, dynamic>> searchHistory(String action) {
+    final items = getFilteredHistory(action);
+
+    if (searchQuery.isEmpty) {
+      return items;
+    }
+
+    return items.where((item) {
+      final type =
+      (item['type'] ?? '').toString().toLowerCase();
+
+      final data =
+      (item['data'] ?? '').toString().toLowerCase();
+
+      return type.contains(searchQuery) ||
+          data.contains(searchQuery);
+    }).toList();
+  }
+
+  // GET ICON
+  IconData getIcon(String type) {
+    switch (type) {
+      case 'Website':
+        return Icons.language;
+      case 'Wi-Fi':
+        return Icons.wifi;
+      case 'Phone':
+        return Icons.phone;
+      case 'Email':
+        return Icons.email;
+      default:
+        return Icons.text_snippet;
+    }
+  }
+
+  // DELETE ONE ITEM
+  Future<void> deleteItem(Map<String, dynamic> item) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete QR'),
+        content: const Text(
+          'Do you want to delete this QR?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final index = history.indexOf(item);
+
+      if (index != -1) {
+        await QRHistoryStorage.deleteItem(index);
+        await loadHistory();
+      }
+    }
+  }
+
+  // CLEAR CURRENT TAB HISTORY
+  Future<void> clearHistory() async {
+    final currentTab =
+    tabController.index == 0 ? 'Created' : 'Scanned';
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear History'),
+        content: Text(
+          'Delete all $currentTab QR history?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final indexes = <int>[];
+
+      for (int i = 0; i < history.length; i++) {
+        final itemAction = history[i]['action'] ?? 'Scanned';
+
+        if (itemAction == currentTab) {
+          indexes.add(i);
+        }
+      }
+
+      for (final index in indexes.reversed) {
+        await QRHistoryStorage.deleteItem(index);
+      }
+
+      await loadHistory();
+    }
+  }
+
+  // OPEN WEBSITE
+  Future<void> openWebsite(String data) async {
+    String link = data;
+
+    if (link.startsWith('www.')) {
+      link = 'https://$link';
+    }
+
+    final uri = Uri.tryParse(link);
+
+    if (uri != null) {
+      await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+    }
+  }
+
+  // CALL
+  Future<void> makeCall(String data) async {
+    final number = data.replaceFirst('tel:', '');
+    await launchUrl(Uri.parse('tel:$number'));
+  }
+
+  // EMAIL
+  Future<void> sendEmail(String data) async {
+    final email = data.replaceFirst('mailto:', '');
+    await launchUrl(Uri.parse('mailto:$email'));
+  }
+
+  // COPY DATA
+  void copyData(String data) {
+    Clipboard.setData(ClipboardData(text: data));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Copied to clipboard'),
+      ),
+    );
+  }
+
+  // SHOW QR DETAILS WITH QR PREVIEW
+  void showDetails(Map<String, dynamic> item) {
+    final type = (item['type'] ?? 'Text').toString();
+    final data = (item['data'] ?? '').toString();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(25),
         ),
       ),
-      body: SafeArea(
-        top: false,
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(20),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+
+                  // QR CODE PREVIEW
+                  Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.grey.shade300,
+                      ),
+                    ),
+                    child: QrImageView(
+                      data: data,
+                      version: QrVersions.auto,
+                      size: 200,
+                      backgroundColor: Colors.white,
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  const Text(
+                    'QR Code Preview',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: purple,
+                    child: Icon(
+                      getIcon(type),
+                      size: 30,
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Text(
+                    type,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: const Color(0xffF7F7FC),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: SelectableText(
+                      data,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  if (type == 'Website')
+                    detailButton(
+                      'Open Website',
+                      Icons.open_in_browser,
+                          () => openWebsite(data),
+                    ),
+
+                  if (type == 'Phone')
+                    detailButton(
+                      'Call',
+                      Icons.phone,
+                          () => makeCall(data),
+                    ),
+
+                  if (type == 'Email')
+                    detailButton(
+                      'Send Email',
+                      Icons.email,
+                          () => sendEmail(data),
+                    ),
+
+                  if (type == 'Wi-Fi' || type == 'Text')
+                    detailButton(
+                      'Copy Details',
+                      Icons.copy,
+                          () => copyData(data),
+                    ),
+
+                  detailButton(
+                    'Copy Result',
+                    Icons.copy_all,
+                        () => copyData(data),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // DETAIL BUTTON
+  Widget detailButton(
+      String text,
+      IconData icon,
+      VoidCallback action,
+      ) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: action,
+        icon: Icon(icon),
+        label: Text(text),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: purple,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.all(15),
+        ),
+      ),
+    );
+  }
+
+  // HISTORY LIST
+  Widget historyList(String action) {
+    final filteredHistory = searchHistory(action);
+
+    if (filteredHistory.isEmpty) {
+      return Center(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            Icon(
+              searchQuery.isNotEmpty
+                  ? Icons.search_off
+                  : action == 'Created'
+                  ? Icons.qr_code_2
+                  : Icons.qr_code_scanner,
+              size: 75,
+              color: Colors.grey,
+            ),
+
+            const SizedBox(height: 15),
+
+            Text(
+              searchQuery.isNotEmpty
+                  ? 'No Search Results'
+                  : 'No $action QR History',
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              searchQuery.isNotEmpty
+                  ? 'Try another search'
+                  : 'Your QR codes will appear here',
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(15),
+      itemCount: filteredHistory.length,
+      itemBuilder: (context, index) {
+        final item = filteredHistory[index];
+
+        return Card(
+          color: Colors.white,
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(15),
+
+            onTap: () => showDetails(item),
+
+            leading: CircleAvatar(
+              backgroundColor: purple,
+              child: Icon(
+                getIcon(
+                  (item['type'] ?? 'Text').toString(),
+                ),
+                color: Colors.white,
+              ),
+            ),
+
+            title: Text(
+              (item['type'] ?? 'Text').toString(),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Your recent QR activity',
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-// Search bar
-                  TextField(
-                    controller: searchController,
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value;
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Search history...',
-                      hintStyle: const TextStyle(color: muted),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: muted,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
+                  Text(
+                    (item['data'] ?? '').toString(),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 8),
 
-// Filter buttons
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        filterChip('All'),
-                        const SizedBox(width: 9),
-                        filterChip('Scanned'),
-                        const SizedBox(width: 9),
-                        filterChip('Created'),
-                      ],
+                  Text(
+                    (item['date'] ?? '').toString(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
                     ),
                   ),
                 ],
               ),
             ),
 
-            const Divider(
-              height: 1,
-              color: Color(0xFFECEEF3),
-            ),
-
-            Expanded(
-              child: filteredItems.isEmpty
-                  ? buildEmptyState()
-                  : ListView.separated(
-                padding: const EdgeInsets.all(20),
-                itemCount: filteredItems.length,
-                separatorBuilder: (context, index) =>
-                const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final item = filteredItems[index];
-
-                  return historyCard(item);
-                },
+            trailing: IconButton(
+              icon: const Icon(
+                Icons.delete_outline,
+                color: Colors.red,
               ),
+              onPressed: () => deleteItem(item),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget filterChip(String label) {
-    final isSelected = selectedFilter == label;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          selectedFilter = label;
-        });
+          ),
+        );
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 11,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? blue : Colors.white,
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: isSelected
-                ? blue
-                : const Color(0xFFE6E9F0),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : muted,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
     );
   }
 
-  Widget buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEDF3FF),
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: const Icon(
-                Icons.history_rounded,
-                color: blue,
-                size: 48,
-              ),
+  // MAIN UI
+  @override
+  Widget build(BuildContext context) {
+    final currentTab =
+    tabController.index == 0 ? 'Created' : 'Scanned';
+
+    return Scaffold(
+      backgroundColor: const Color(0xffF7F7FC),
+
+      appBar: AppBar(
+        title: const Text(
+          'QR History',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        backgroundColor: purple,
+        foregroundColor: Colors.white,
+
+        actions: [
+          if (!loading &&
+              getFilteredHistory(currentTab).isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: clearHistory,
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'No history yet',
-              style: TextStyle(
-                color: dark,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
+        ],
+
+        bottom: TabBar(
+          controller: tabController,
+          indicatorColor: Colors.white,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+
+          onTap: (index) {
+            setState(() {});
+          },
+
+          tabs: const [
+            Tab(
+              icon: Icon(Icons.qr_code_2),
+              text: 'Created QR',
             ),
-            const SizedBox(height: 10),
-            Text(
-              searchQuery.isNotEmpty
-                  ? 'No results found for "$searchQuery".'
-                  : 'QR codes you scan or create will appear here.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: muted,
-                fontSize: 14,
-                height: 1.6,
-              ),
+            Tab(
+              icon: Icon(Icons.qr_code_scanner),
+              text: 'Scanned QR',
             ),
           ],
         ),
       ),
-    );
-  }
 
-  Widget historyCard(Map<String, String> item) {
-    final isWifi = item['type'] == 'Wi-Fi';
-
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
+      body: loading
+          ? const Center(
+        child: CircularProgressIndicator(),
+      )
+          : Column(
         children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              color: isWifi
-                  ? const Color(0xFFE8FAFD)
-                  : const Color(0xFFEDF3FF),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(
-              isWifi
-                  ? Icons.wifi_rounded
-                  : Icons.qr_code_2_rounded,
-              color: isWifi
-                  ? const Color(0xFF20A8C9)
-                  : blue,
-              size: 26,
+
+          // SEARCH BAR
+          Padding(
+            padding: const EdgeInsets.all(15),
+            child: TextField(
+              controller: searchController,
+
+              onChanged: (value) {
+                setState(() {
+                  searchQuery =
+                      value.toLowerCase().trim();
+                });
+              },
+
+              decoration: InputDecoration(
+                hintText: 'Search QR History...',
+
+                prefixIcon: const Icon(
+                  Icons.search,
+                ),
+
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    searchController.clear();
+
+                    setState(() {
+                      searchQuery = '';
+                    });
+                  },
+                )
+                    : null,
+
+                filled: true,
+                fillColor: Colors.white,
+
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: BorderSide.none,
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 13),
+
+          // CREATED AND SCANNED TABS
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: TabBarView(
+              controller: tabController,
               children: [
-                Text(
-                  item['title'] ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: dark,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  item['subtitle'] ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: muted,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  item['time'] ?? '',
-                  style: const TextStyle(
-                    color: muted,
-                    fontSize: 11,
-                  ),
-                ),
+                historyList('Created'),
+                historyList('Scanned'),
               ],
             ),
           ),
